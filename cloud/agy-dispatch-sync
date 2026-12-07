@@ -1,0 +1,50 @@
+#!/bin/bash
+# /usr/local/libexec/agy-dispatch/sync
+# Runs as User=agent inside Slice=agent.slice with LoadCredential=gitcred:/etc/agy-dispatch/git-cred
+# Kiro (t3-agent) never gets access to the GitHub PAT; this transient oneshot service syncs main safely.
+set -euo pipefail
+export LC_ALL=C.UTF-8 PATH=/usr/bin:/bin HOME=/home/agent USER=agent LOGNAME=agent
+export HTTP_PROXY=http://127.0.0.1:7890 HTTPS_PROXY=http://127.0.0.1:7890
+export http_proxy=http://127.0.0.1:7890 https_proxy=http://127.0.0.1:7890
+export NO_PROXY=localhost,127.0.0.1,::1,10.66.66.1 no_proxy=localhost,127.0.0.1,::1,10.66.66.1
+export GIT_TERMINAL_PROMPT=0
+export GIT_ASKPASS=/usr/local/libexec/agy-dispatch/askpass
+
+CRED="${CREDENTIALS_DIRECTORY:-}/gitcred"
+[ -s "$CRED" ] || exit 0
+# Read REPO_URL and PAT check (placeholder TYPE=none skips quietly)
+grep -q '^PAT=github_pat_' "$CRED" 2>/dev/null || grep -q '^PAT=ghp_' "$CRED" 2>/dev/null || exit 0
+REPO_URL=$(awk -F= '$1=="REPO_URL"{print substr($0,10); exit}' "$CRED")
+case "$REPO_URL" in
+  https://github.com/*.git|https://github.com/*/*) ;;
+  *) echo "sync: invalid REPO_URL"; exit 1 ;;
+esac
+
+REPO_DIR=/home/agent/work/agy-dispatch
+LOCK_FILE=/home/agent/.cache/agy-dispatch-sync.lock
+mkdir -p /home/agent/.cache /home/agent/work
+
+exec 9>"$LOCK_FILE"
+flock -n 9 || exit 0
+
+if [ ! -d "$REPO_DIR/.git" ]; then
+  git clone "$REPO_URL" "$REPO_DIR"
+  git -C "$REPO_DIR" config user.name "jdcloud-kiro"
+  git -C "$REPO_DIR" config user.email "258240161+lyccc0118-crypto@users.noreply.github.com"
+  exit 0
+fi
+
+rm -f "$REPO_DIR/.sync-request"
+
+# Ensure remote matches configured HTTPS URL
+CUR_URL=$(git -C "$REPO_DIR" remote get-url origin 2>/dev/null || true)
+if [ "$CUR_URL" != "$REPO_URL" ]; then
+  git -C "$REPO_DIR" remote set-url origin "$REPO_URL"
+fi
+
+git -C "$REPO_DIR" pull --rebase --autostash origin main
+# Push only if local main is ahead of origin/main (never force-push)
+AHEAD=$(git -C "$REPO_DIR" rev-list --count origin/main..HEAD 2>/dev/null || echo 0)
+if [ "${AHEAD:-0}" -gt 0 ]; then
+  git -C "$REPO_DIR" push origin main
+fi

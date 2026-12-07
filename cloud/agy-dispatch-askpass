@@ -1,0 +1,8 @@
+#!/bin/sh
+# /usr/local/libexec/agy-dispatch/askpass - supplies username/PAT from systemd LoadCredential
+set -eu
+CRED="${CREDENTIALS_DIRECTORY:-}/gitcred"
+case "${1:-}" in
+  *Username*|*username*) echo "x-access-token" ;;
+  *) awk -F= '$1=="PAT"{print substr($0,5); exit}' "$CRED" ;;
+esac

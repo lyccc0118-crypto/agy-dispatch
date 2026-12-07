@@ -1,0 +1,4 @@
+.sync-request
+*.tmp
+*.pyc
+__pycache__/

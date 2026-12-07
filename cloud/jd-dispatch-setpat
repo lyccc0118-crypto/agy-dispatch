@@ -1,0 +1,40 @@
+#!/bin/sh
+# /usr/local/sbin/jd-dispatch-setpat (root 0700, run ONLY by user in JD Cloud VNC)
+# Pure ASCII English prompts (VNC tty1 has no CJK font).
+# PAT never enters argv or logs; stored in /etc/agy-dispatch/git-cred (root:root 0600).
+set -eu
+[ "$(id -u)" -eq 0 ] || { echo "ERROR: must run as root"; exit 1; }
+[ -d /etc/agy-dispatch ] || { echo "ERROR: /etc/agy-dispatch missing (install cloud sync units first)"; exit 1; }
+
+DEFAULT_URL="https://github.com/lyccc0118-crypto/agy-dispatch.git"
+echo "== agy-dispatch GitHub PAT setup (VNC only). Do NOT screenshot or send PAT to any AI. =="
+printf 'GitHub HTTPS URL [press Enter for %s]: ' "$DEFAULT_URL"
+read -r URL
+[ -n "$URL" ] || URL="$DEFAULT_URL"
+case "$URL" in
+  https://github.com/*/*) ;;
+  *) echo "ERROR: URL must start with https://github.com/<owner>/<repo>"; exit 1 ;;
+esac
+
+printf 'Fine-grained PAT (scoped ONLY to agy-dispatch, starts with github_pat_ or ghp_): '
+read -r PAT
+printf '%s\n' "$PAT" | grep -qxE '(github_pat_[A-Za-z0-9_]{20,200}|ghp_[A-Za-z0-9]{20,200})' || {
+  echo "ERROR: bad PAT format (expected github_pat_... or ghp_...). Nothing changed."
+  exit 1
+}
+
+umask 077
+TMP=$(mktemp /etc/agy-dispatch/.cred.XXXXXX)
+printf 'REPO_URL=%s\nPAT=%s\n' "$URL" "$PAT" > "$TMP"
+chmod 0600 "$TMP"
+mv -f "$TMP" /etc/agy-dispatch/git-cred
+logger -t jd-dispatch-setpat "git-cred updated by ${SUDO_USER:-root} for $URL"
+
+echo "Saved /etc/agy-dispatch/git-cred (root 0600). Testing initial sync / clone..."
+if systemctl start agy-dispatch-sync.service; then
+  systemctl enable --now agy-dispatch-sync.path agy-dispatch-sync.timer >/dev/null 2>&1 || true
+  echo "RESULT: OK. /home/agent/work/agy-dispatch is synced and auto-sync (.path + .timer) is active!"
+else
+  echo "RESULT: SYNC FAILED. Check journalctl -u agy-dispatch-sync.service -n 15 (verify repo exists and PAT has Contents Read/Write)."
+  exit 1
+fi

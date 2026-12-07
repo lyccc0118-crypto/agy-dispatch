@@ -1,0 +1,18 @@
+[Unit]
+Description=Sync /home/agent/work/agy-dispatch with GitHub via Mihomo proxy
+After=network-online.target mihomo.service agent-lock.service wg-quick@wg0.service
+Requires=agent-lock.service
+
+[Service]
+Type=oneshot
+User=agent
+Group=agent
+Slice=agent.slice
+WorkingDirectory=/tmp
+LoadCredential=gitcred:/etc/agy-dispatch/git-cred
+ExecStart=/usr/local/libexec/agy-dispatch/sync
+TimeoutStartSec=90s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=/home/agent/work /home/agent/.cache
