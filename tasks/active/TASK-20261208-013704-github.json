@@ -1,0 +1,16 @@
+{
+  "task_id": "TASK-20261208-013704-github",
+  "title": "已有模型整理并推送GitHub",
+  "workspace": "",
+  "branch": "task/upload-models",
+  "model": "pro",
+  "created_at": "2026-12-08T01:37:04+08:00",
+  "created_by": "jdcloud-kiro",
+  "prompt": "任务目标：把本机当前已经建好的所有模型文件整理并推送到 GitHub 仓库，方便后续多端维护。\n\n具体要求：\n1. 先盘点当前本地已完成/进行中的模型工程目录，列出都有哪些模型文件（含路径、格式、大致体积）。\n2. 在独立分支 task/upload-models 上操作，不要直接推 main，也不要覆盖已有历史。\n3. 若模型文件较大（单文件 >50MB 或大量二进制），请配置并使用 Git LFS 跟踪对应后缀（如 .blend/.fbx/.obj/.max/.glb 等），避免仓库膨胀或推送失败。\n4. 补一个简短的 README 或清单，说明每个模型是什么、当前完成到什么程度，方便后续接手。\n5. 提交信息写清楚本次上传了哪些内容。\n\n验收标准：\n- task/upload-models 分支已成功推送到 GitHub，远端能看到全部模型文件（或其 LFS 指针）。\n- 有一份模型清单/README 说明现状。\n- 回报：共上传了多少个模型、总体积、分支名、以及是否用了 LFS。\n\n安全提醒：不要在任何文件里写入密钥/Token/密码；不要修改系统防火墙或代理配置。",
+  "conversation_id": "f07ff2e5-0d84-4af5-be35-98f822667fd9",
+  "status": "running",
+  "started_at": "2026-12-08T01:38:36+08:00",
+  "updated_at": "2026-12-08T01:38:36+08:00",
+  "paused_notified": false,
+  "need_input_notified": false
+}
