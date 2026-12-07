@@ -42,7 +42,11 @@ if [ "$CUR_URL" != "$REPO_URL" ]; then
   git -C "$REPO_DIR" remote set-url origin "$REPO_URL"
 fi
 
-git -C "$REPO_DIR" pull --rebase --autostash origin main
+if ! git -C "$REPO_DIR" pull --rebase --autostash origin main; then
+  git -C "$REPO_DIR" rebase --abort 2>/dev/null || true
+  echo "sync: pull --rebase failed, aborted cleanly"
+  exit 1
+fi
 # Push only if local main is ahead of origin/main (never force-push)
 AHEAD=$(git -C "$REPO_DIR" rev-list --count origin/main..HEAD 2>/dev/null || echo 0)
 if [ "${AHEAD:-0}" -gt 0 ]; then

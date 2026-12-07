@@ -15,4 +15,4 @@ TimeoutStartSec=90s
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
-ReadWritePaths=/home/agent/work /home/agent/.cache
+ReadWritePaths=-/home/agent/work -/home/agent/.cache

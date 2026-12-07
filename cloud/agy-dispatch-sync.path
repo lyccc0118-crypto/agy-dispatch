@@ -3,6 +3,7 @@ Description=Watch agy-dispatch local commits and sync requests
 
 [Path]
 PathChanged=/home/agent/work/agy-dispatch/.git/refs/heads/main
+PathChanged=/home/agent/work/agy-dispatch/.git/logs/HEAD
 PathExists=/home/agent/work/agy-dispatch/.sync-request
 Unit=agy-dispatch-sync.service
 
